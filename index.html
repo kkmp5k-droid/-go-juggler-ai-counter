@@ -1,57 +1,79 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827"><title>GO JUGGLER AI Counter</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>GO JUGGLER AI Counter</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--line:#2a3a50;--text:#f4f7fb;--muted:#a9b6c8;--accent:#f4c542;--green:#42d392;--red:#ff7777}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;padding:16px 14px 28px}.wrap{max-width:720px;margin:auto}header{text-align:center;margin:6px 0 16px}h1{font-size:22px;margin:0 0 4px;letter-spacing:.02em}.sub{color:var(--muted);font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.videoBox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}video{width:100%;height:100%;object-fit:contain}#overlay{position:absolute;inset:0;pointer-events:none}.roi{position:absolute;left:10%;top:12%;width:80%;height:76%;border:2px dashed rgba(244,197,66,.8);border-radius:8px}.status{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;background:#78869a}.dot.live{background:var(--green);box-shadow:0 0 12px var(--green)}.count{font-size:64px;font-weight:800;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--accent);padding:8px 0 2px}.countLabel{text-align:center;color:var(--muted);font-size:13px}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}button{border:0;border-radius:12px;padding:13px 12px;font-size:15px;font-weight:700;background:#26364d;color:var(--text);min-height:46px}button.primary{background:var(--accent);color:#161616}button.stop{background:#63343b}button:disabled{opacity:.4}input[type=range]{width:100%;accent-color:var(--accent)}label{font-size:13px;color:var(--muted);display:block;margin:10px 0 5px}.metric{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:5px 0}.metric strong{color:var(--text);font-variant-numeric:tabular-nums}.hint{font-size:12px;line-height:1.6;color:var(--muted)}.warning{border-left:3px solid var(--accent);padding-left:10px}.small{font-size:11px;color:var(--muted)}
-</style></head>
-<body><main class="wrap">
-<header><h1>GO JUGGLER AI Counter</h1><div class="sub">ゴーゴージャグラー3｜Pixel 8 / 8a 最適化プロファイル</div></header>
-<section class="panel">
- <div class="videoBox"><video id="video" autoplay playsinline muted></video><div id="overlay"><div class="roi"></div></div></div>
- <div class="status"><span id="dot" class="dot"></span><span id="status">カメラ未起動</span></div>
- <div class="metric"><span>端末プロファイル</span><strong>Google Pixel 8 / 8a</strong></div>
- <div class="metric"><span>映像設定</span><strong id="cameraInfo">HD・30fps目標</strong></div>
- <div class="row" style="margin-top:12px"><button class="primary" id="start">カメラ開始</button><button class="stop" id="stop" disabled>停止</button></div>
-</section>
-<section class="panel">
- <div class="count" id="count">0</div><div class="countLabel">自動カウント（暫定）</div>
- <div class="row" style="margin-top:14px"><button id="minus">− 1</button><button id="plus">＋ 1</button><button id="reset">リセット</button></div>
-</section>
-<section class="panel">
- <label for="sens">動き検出感度：<strong id="sensVal">4.0%</strong></label><input id="sens" type="range" min="1" max="15" step="0.5" value="4">
- <div class="metric"><span>現在の動き量</span><strong id="motion">—</strong></div>
- <div class="metric"><span>検出状態</span><strong id="state">待機中</strong></div>
- <div class="metric"><span>検出した回転サイクル</span><strong id="cycles">0</strong></div>
- <p class="hint">Pixel向け設定：背面カメラ・HD（1280×720）・30fpsを要求し、解析は軽量な縮小画像で実行します。黄色い枠内の映像変化から回転開始〜停止を仮検出します。スマホは固定し、リール全体を枠内に入れてください。</p>
-</section>
-<section class="panel">
- <p class="hint warning"><strong>試作段階の注意：</strong>これはAIによる機種専用認識ではなく、映像の変化量を使った簡易検出です。ランプの点滅、手ブレ、反射、ボーナス演出などで誤検出する可能性があります。実戦で使える精度は、実際のゴージャグ3の動画で検証・調整してから判断します。</p>
- <p class="small">映像はこのブラウザ内で処理し、サーバーには送信しません。Pixel 8 / 8aでは背面カメラのHD・30fpsを要求しますが、実際の設定値は端末・ブラウザが決定します。カメラ利用にはChromeでのカメラ許可とHTTPS環境が必要です。</p>
-</section>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2738;--line:#34445b;--accent:#42d6a4;--muted:#aab7c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;padding:16px;max-width:760px;margin:auto}
+h1{font-size:23px;margin:4px 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+button{border:0;border-radius:10px;padding:13px 15px;font-size:15px;font-weight:700;background:var(--accent);color:#092018;min-height:46px}
+button.secondary{background:#34445b;color:#fff}button.danger{background:#743b48;color:#fff}button:disabled{opacity:.45}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1}
+.video-wrap{position:relative;background:#05080d;border-radius:12px;overflow:hidden;min-height:210px}
+video{display:block;width:100%;max-height:58vh;object-fit:contain;background:#05080d}
+#roi{position:absolute;left:15%;top:10%;width:70%;height:80%;border:2px solid #42d6a4;box-shadow:0 0 0 999px #0005;pointer-events:none}
+#roi:after{content:'検出範囲 70%';position:absolute;top:3px;left:4px;background:#092018dd;color:#8ff5ce;font-size:11px;padding:3px 6px;border-radius:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#111b2a;border-radius:10px;padding:12px}.stat small{color:var(--muted);display:block}.stat strong{font-size:32px;font-variant-numeric:tabular-nums}
+.status{font-size:14px;color:#b9c7d8}.status b{color:var(--accent)}
+label{display:block;color:#d5deea;font-size:13px;margin:10px 0 5px}input[type=range]{width:100%;accent-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.6}.log{max-height:120px;overflow:auto;font-size:12px;color:#c6d2e2;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>GO JUGGLER AI Counter</h1>
+<p class="sub">ゴーゴージャグラー3・自動G数カウント 試作版 v0.6</p>
+<div class="panel">
+ <div class="actions"><button id="start">カメラを起動</button><button id="stop" class="secondary" disabled>停止</button></div>
+ <div class="video-wrap" style="margin-top:12px"><video id="video" autoplay playsinline muted></video><div id="roi"></div></div>
+ <p id="status" class="status">カメラ未起動</p>
+</div>
+<div class="panel">
+ <div class="stats">
+  <div class="stat"><small>総ゲーム数</small><strong id="games">0</strong></div>
+  <div class="stat"><small>検出状態</small><strong id="state" style="font-size:20px">待機中</strong></div>
+ </div>
+ <div class="actions" style="margin-top:12px"><button id="reset" class="secondary">G数リセット</button><button id="manual" class="secondary">手動 +1G</button></div>
+</div>
+<div class="panel">
+ <b>検出調整</b>
+ <label for="sensitivity">動きの感度：<span id="sensval">14</span></label>
+ <input id="sensitivity" type="range" min="6" max="45" value="14">
+ <label for="stable">停止判定まで：<span id="stableval">0.5秒</span></label>
+ <input id="stable" type="range" min="3" max="25" value="5">
+ <p class="note">緑の枠に3つのリール全体が入るように撮影してください。枠は画面幅の中央70%です。スマホの揺れが大きいと誤検出する場合があります。</p>
+</div>
+<div class="panel"><b>検出ログ</b><div id="log" class="log">起動すると検出ログが表示されます。</div></div>
 <canvas id="work" width="160" height="90" hidden></canvas>
-</main>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);const video=$('video'),canvas=$('work'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-let stream=null,raf=0,prev=null,lastFrame=0,moving=false,moveStart=0,lastMotion=0,quietSince=0,count=0,cycles=0,level=0;
-// Pixel 8 / 8a: HD camera request, low-resolution local analysis for thermal/battery efficiency.
-const W=192,H=108;canvas.width=W;canvas.height=H;
-function showCount(){ $('count').textContent=count; $('cycles').textContent=cycles; }
-function status(t,on=false){$('status').textContent=t;$('dot').classList.toggle('live',on)}
-function stopCamera(){cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;prev=null;moving=false;$('stop').disabled=true;$('start').disabled=false;status('カメラ停止中');$('state').textContent='待機中'}
-async function startCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('HTTPSのChromeで開いてください');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});video.srcObject=stream;await video.play();
- const track=stream.getVideoTracks()[0];const caps=track.getCapabilities?track.getCapabilities():{};const adv=[];if(caps.focusMode?.includes('continuous'))adv.push({focusMode:'continuous'});if(caps.exposureMode?.includes('continuous'))adv.push({exposureMode:'continuous'});if(caps.whiteBalanceMode?.includes('continuous'))adv.push({whiteBalanceMode:'continuous'});if(adv.length){try{await track.applyConstraints({advanced:adv})}catch(_){}}
- const set=track.getSettings?track.getSettings():{};$('cameraInfo').textContent=(set.width||'?')+'×'+(set.height||'?')+' / '+(set.frameRate?Math.round(set.frameRate)+'fps':'fps不明');$('start').disabled=true;$('stop').disabled=false;status('カメラ動作中・Pixel向け軽量解析',true);prev=null;lastFrame=0;raf=requestAnimationFrame(loop)}catch(e){status('カメラを起動できません：'+(e.message||e));}}
-function loop(ts){raf=requestAnimationFrame(loop);if(!video.videoWidth||ts-lastFrame<120)return;lastFrame=ts;ctx.drawImage(video,0,0,W,H);const x0=23,y0=13,x1=169,y1=95;const d=ctx.getImageData(x0,y0,x1-x0,y1-y0).data;let changed=0,total=0;
- if(prev){for(let y=0;y<y1-y0;y+=2){for(let x=0;x<x1-x0;x+=2){let i=(y*(x1-x0)+x)*4;let a=(d[i]*.299+d[i+1]*.587+d[i+2]*.114),b=(prev[i]*.299+prev[i+1]*.587+prev[i+2]*.114);if(Math.abs(a-b)>22)changed++;total++;}}level=total?changed/total:0;$('motion').textContent=(level*100).toFixed(1)+'%';const threshold=Number($('sens').value)/100;const now=performance.now();if(level>threshold){lastMotion=now;quietSince=0;if(!moving){moving=true;moveStart=now;$('state').textContent='回転中';}}
- else if(moving){if(!quietSince)quietSince=now;if(now-quietSince>900){if(now-moveStart>500){cycles++;count++;showCount();}moving=false;quietSince=0;$('state').textContent='停止検出';}}
- else $('state').textContent='待機中';
- }prev=d;
-}
-$('start').addEventListener('click',startCamera);$('stop').addEventListener('click',stopCamera);$('plus').addEventListener('click',()=>{count++;showCount()});$('minus').addEventListener('click',()=>{count=Math.max(0,count-1);showCount()});$('reset').addEventListener('click',()=>{count=0;cycles=0;showCount()});$('sens').addEventListener('input',()=>{$('sensVal').textContent=Number($('sens').value).toFixed(1)+'%'});
-window.addEventListener('pagehide',stopCamera);
+ const video=document.getElementById('video'),canvas=document.getElementById('work'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const $=id=>document.getElementById(id);let stream=null,raf=0,prev=null,motion=false,motionStart=0,stillStart=0,lastCount=0,games=0,frameNo=0;
+ const W=160,H=90,ROI={x:.15,y:.10,w:.70,h:.80};
+ function say(s){$('status').innerHTML=s}
+ function log(s){const el=$('log');el.textContent=new Date().toLocaleTimeString()+' '+s+'\n'+el.textContent;}
+ function setGames(n){games=Math.max(0,n);$('games').textContent=games}
+ function state(s){$('state').textContent=s}
+ async function start(){
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('このブラウザではカメラを利用できません。HTTPSのChromeで開いてください。');
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+   video.srcObject=stream;await video.play();prev=null;motion=false;motionStart=0;stillStart=0;lastCount=0;frameNo=0;
+   $('start').disabled=true;$('stop').disabled=false;say('<b>カメラ起動中</b> — リール全体を緑枠に合わせてください');state('待機中');log('カメラ起動');loop();
+  }catch(e){say('カメラ起動エラー：'+e.name+' / '+e.message);log('エラー '+e.name+' '+e.message)}
+ }
+ function stop(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('start').disabled=false;$('stop').disabled=true;prev=null;state('停止');say('カメラ停止中');log('カメラ停止')}
+ function grayFrame(){ctx.drawImage(video,0,0,W,H);const d=ctx.getImageData(0,0,W,H).data;const a=new Uint8Array(W*H);for(let i=0,j=0;i<d.length;i+=4,j++)a[j]=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0;return a}
+ // Estimate small whole-frame translation to reduce handheld shake.
+ function bestShift(a,b){let best={dx:0,dy:0,err:1e9};for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let sum=0,n=0;for(let y=8;y<H-8;y+=4)for(let x=8;x<W-8;x+=4){sum+=Math.abs(a[y*W+x]-b[(y+dy)*W+x+dx]);n++}let e=sum/n;if(e<best.err)best={dx,dy,err:e}}return best}
+ function roiDiff(a,b,dx,dy){let sum=0,n=0;const x0=Math.floor(ROI.x*W),x1=Math.floor((ROI.x+ROI.w)*W),y0=Math.floor(ROI.y*H),y1=Math.floor((ROI.y+ROI.h)*H);for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){sum+=Math.abs(a[y*W+x]-b[(y+dy)*W+x+dx]);n++}return sum/n}
+ function loop(){if(!stream||video.readyState<2){raf=requestAnimationFrame(loop);return}if(++frameNo%2===0){const cur=grayFrame();if(prev){const sh=bestShift(prev,cur),diff=roiDiff(prev,cur,sh.dx,sh.dy);const threshold=Number($('sensitivity').value);const now=performance.now();if(diff>threshold){if(!motion){motion=true;motionStart=now;log('リールの動きを検出')}stillStart=0;state('回転検出');}else if(motion){if(!stillStart)stillStart=now;const wait=Number($('stable').value)*100;if(now-stillStart>=wait&&now-lastCount>1000){setGames(games+1);lastCount=now;motion=false;stillStart=0;state('停止・+1G');log('停止を検出：+1G（動き量 '+diff.toFixed(1)+'）');}else state('停止確認中');}else state('待機中');}prev=cur;}raf=requestAnimationFrame(loop)}
+ $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('reset').addEventListener('click',()=>{setGames(0);log('G数をリセット')});$('manual').addEventListener('click',()=>{setGames(games+1);log('手動 +1G')});$('sensitivity').addEventListener('input',e=>$('sensval').textContent=e.target.value);$('stable').addEventListener('input',e=>$('stableval').textContent=(e.target.value/10).toFixed(1)+'秒');
+ window.addEventListener('pagehide',stop);
 })();
-</script></body></html>
+</script>
+</body>
+</html>
