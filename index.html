@@ -25,7 +25,7 @@ label{display:block;color:#d5deea;font-size:13px;margin:10px 0 5px}input[type=ra
 </head>
 <body>
 <h1>GO JUGGLER AI Counter</h1>
-<p class="sub">ゴーゴージャグラー3・自動G数カウント 試作版 v0.8</p>
+<p class="sub">ゴーゴージャグラー3・自動G数カウント 試作版 v0.9</p>
 <div class="panel">
  <div class="actions"><button id="start">カメラを起動</button><button id="stop" class="secondary" disabled>停止</button></div>
  <div class="video-wrap" style="margin-top:12px"><video id="video" autoplay playsinline muted></video><div id="roi"></div></div>
@@ -44,7 +44,7 @@ label{display:block;color:#d5deea;font-size:13px;margin:10px 0 5px}input[type=ra
  <input id="sensitivity" type="range" min="6" max="45" value="14">
  <label for="stable">停止判定まで：<span id="stableval">0.5秒</span></label>
  <input id="stable" type="range" min="3" max="25" value="5">
- <p class="note">緑の枠に3つのリール全体が入るように撮影してください。枠は画面幅の中央70%です。スマホの揺れやオートフォーカスによる映像変化を検知すると、一時的に判定を保留します。</p>
+ <p class="note">緑の枠に3つのリール全体が入るように撮影してください。枠は画面幅の中央70%です。映像安定化（手ブレ補正）は使用しません。ピント調整など画面全体の急な変化を検知した場合は、一時的に判定を保留します。</p>
 </div>
 <div class="panel"><b>検出ログ</b><div id="log" class="log">起動すると検出ログが表示されます。</div></div>
 <canvas id="work" width="160" height="90" hidden></canvas>
@@ -67,13 +67,11 @@ label{display:block;color:#d5deea;font-size:13px;margin:10px 0 5px}input[type=ra
  }
  function stop(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('start').disabled=false;$('stop').disabled=true;prev=null;state('停止');say('カメラ停止中');log('カメラ停止')}
  function grayFrame(){ctx.drawImage(video,0,0,W,H);const d=ctx.getImageData(0,0,W,H).data;const a=new Uint8Array(W*H);for(let i=0,j=0;i<d.length;i+=4,j++)a[j]=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)|0;return a}
- // Estimate small whole-frame translation to reduce handheld shake.
- function bestShift(a,b){let best={dx:0,dy:0,err:1e9};for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let sum=0,n=0;for(let y=8;y<H-8;y+=4)for(let x=8;x<W-8;x+=4){sum+=Math.abs(a[y*W+x]-b[(y+dy)*W+x+dx]);n++}let e=sum/n;if(e<best.err)best={dx,dy,err:e}}return best}
- function roiDiff(a,b,dx,dy){let sum=0,n=0;const x0=Math.floor(ROI.x*W),x1=Math.floor((ROI.x+ROI.w)*W),y0=Math.floor(ROI.y*H),y1=Math.floor((ROI.y+ROI.h)*H);for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){sum+=Math.abs(a[y*W+x]-b[(y+dy)*W+x+dx]);n++}return sum/n}
+ function roiDiff(a,b){let sum=0,n=0;const x0=Math.floor(ROI.x*W),x1=Math.floor((ROI.x+ROI.w)*W),y0=Math.floor(ROI.y*H),y1=Math.floor((ROI.y+ROI.h)*H);for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){sum+=Math.abs(a[y*W+x]-b[y*W+x]);n++}return sum/n}
  // Focus changes alter edge sharpness across much of the image. Measure a lightweight whole-frame edge-energy score.
  function sharpness(a){let sum=0,n=0;for(let y=2;y<H-2;y+=2)for(let x=2;x<W-2;x+=2){const i=y*W+x;const lap=Math.abs(4*a[i]-a[i-1]-a[i+1]-a[i-W]-a[i+W]);sum+=lap;n++}return sum/n}
- function outsideDiff(a,b,dx,dy){let sum=0,n=0;const x0=Math.floor(ROI.x*W),x1=Math.floor((ROI.x+ROI.w)*W),y0=Math.floor(ROI.y*H),y1=Math.floor((ROI.y+ROI.h)*H);for(let y=8;y<H-8;y+=3)for(let x=8;x<W-8;x+=3){if(x>=x0&&x<x1&&y>=y0&&y<y1)continue;sum+=Math.abs(a[y*W+x]-b[(y+dy)*W+x+dx]);n++}return sum/n}
- function loop(){if(!stream||video.readyState<2){raf=requestAnimationFrame(loop);return}if(++frameNo%2===0){const cur=grayFrame();if(prev){const sh=bestShift(prev,cur),diff=roiDiff(prev,cur,sh.dx,sh.dy),bg=outsideDiff(prev,cur,sh.dx,sh.dy),sharp=sharpness(cur);const threshold=Number($('sensitivity').value);const now=performance.now();const focusJump=prevSharp!==null&&Math.abs(sharp-prevSharp)/Math.max(prevSharp,1)>.24;const broadChange=bg>Math.max(threshold*1.7,15);if(focusJump||broadChange){focusHoldUntil=now+1100;motion=false;motionStart=0;stillStart=0;state('映像安定待ち');say('<b>映像の変化を検出</b> — ピント調整・画面変化の可能性があるため誤カウント防止中');}else if(now<focusHoldUntil){state('映像安定待ち');}else{if(diff>threshold){if(!motion){motion=true;motionStart=now;log('リールの動きを検出')}stillStart=0;state('回転検出');}else if(motion){if(!stillStart)stillStart=now;const wait=Number($('stable').value)*100;if(now-stillStart>=wait&&now-motionStart>=250&&now-lastCount>1000){setGames(games+1);lastCount=now;motion=false;stillStart=0;state('停止・+1G');say('<b>カメラ起動中</b> — リール全体を緑枠に合わせてください');log('停止を検出：+1G（動き量 '+diff.toFixed(1)+'）');}else state('停止確認中');}else state('待機中');}}prev=cur;prevSharp=sharpness(cur);}raf=requestAnimationFrame(loop)}
+ function outsideDiff(a,b){let sum=0,n=0;const x0=Math.floor(ROI.x*W),x1=Math.floor((ROI.x+ROI.w)*W),y0=Math.floor(ROI.y*H),y1=Math.floor((ROI.y+ROI.h)*H);for(let y=8;y<H-8;y+=3)for(let x=8;x<W-8;x+=3){if(x>=x0&&x<x1&&y>=y0&&y<y1)continue;sum+=Math.abs(a[y*W+x]-b[y*W+x]);n++}return sum/n}
+ function loop(){if(!stream||video.readyState<2){raf=requestAnimationFrame(loop);return}if(++frameNo%2===0){const cur=grayFrame();if(prev){const diff=roiDiff(prev,cur),bg=outsideDiff(prev,cur),sharp=sharpness(cur);const threshold=Number($('sensitivity').value);const now=performance.now();const focusJump=prevSharp!==null&&Math.abs(sharp-prevSharp)/Math.max(prevSharp,1)>.24;const broadChange=bg>Math.max(threshold*1.7,15);if(focusJump||broadChange){focusHoldUntil=now+1100;motion=false;motionStart=0;stillStart=0;state('映像安定待ち');say('<b>映像の変化を検出</b> — ピント調整・画面変化の可能性があるため誤カウント防止中');}else if(now<focusHoldUntil){state('映像安定待ち');}else{if(diff>threshold){if(!motion){motion=true;motionStart=now;log('リールの動きを検出')}stillStart=0;state('回転検出');}else if(motion){if(!stillStart)stillStart=now;const wait=Number($('stable').value)*100;if(now-stillStart>=wait&&now-motionStart>=250&&now-lastCount>1000){setGames(games+1);lastCount=now;motion=false;stillStart=0;state('停止・+1G');say('<b>カメラ起動中</b> — リール全体を緑枠に合わせてください');log('停止を検出：+1G（動き量 '+diff.toFixed(1)+'）');}else state('停止確認中');}else state('待機中');}}prev=cur;prevSharp=sharpness(cur);}raf=requestAnimationFrame(loop)}
  $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('reset').addEventListener('click',()=>{setGames(0);log('G数をリセット')});$('manual').addEventListener('click',()=>{setGames(games+1);log('手動 +1G')});$('minus').addEventListener('click',()=>{if(games>0){setGames(games-1);log('手動 −1G（誤カウント修正）')}else{log('−1Gを取消：G数は0未満にできません')}});$('sensitivity').addEventListener('input',e=>$('sensval').textContent=e.target.value);$('stable').addEventListener('input',e=>$('stableval').textContent=(e.target.value/10).toFixed(1)+'秒');
  window.addEventListener('pagehide',stop);
 })();
